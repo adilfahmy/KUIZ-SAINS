@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuiz Interaktif Sains Tahun 1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .quiz-container {
+            min-height: 450px;
+        }
+        .answer-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .answer-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .correct {
+            background-color: #22c55e !important;
+            color: white !important;
+            border-color: #16a34a !important;
+        }
+        .incorrect {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-xl p-6 sm:p-8">
+        <div id="quiz-header" class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-slate-800">Kuiz Sains Tahun 1</h1>
+            <p class="text-slate-500 mt-2">Uji pengetahuan anda berdasarkan silibus KSSR.</p>
+        </div>
+        
+        <div id="quiz-body">
+            <!-- Start Screen -->
+            <div id="start-screen" class="text-center">
+                 <div class="bg-slate-50 border-l-4 border-slate-400 p-4 rounded-r-lg mb-6">
+                    <p class="text-slate-700">Sila masukkan nama dan kelas anda untuk memulakan kuiz.</p>
+                </div>
+                <div class="space-y-4 mb-6">
+                    <input type="text" id="start-name-input" placeholder="Nama Penuh" class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    <input type="text" id="start-class-input" placeholder="Kelas (Contoh: 1 Amanah)" class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+                <button id="start-btn" class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors duration-300 text-lg">
+                    Mula Kuiz
+                </button>
+                 <p id="start-error" class="text-sm text-red-500 mt-2 h-5"></p>
+            </div>
+
+            <!-- Quiz Screen -->
+            <div id="quiz-screen" class="hidden">
+                 <div class="flex justify-between items-center mb-4 text-sm font-semibold text-slate-600">
+                    <p id="display-name" class="bg-slate-200 px-3 py-1 rounded-full"></p>
+                    <p id="display-class" class="bg-slate-200 px-3 py-1 rounded-full"></p>
+                </div>
+                <div class="quiz-container flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <div id="question-counter" class="text-sm font-semibold text-slate-600 bg-slate-200 px-3 py-1 rounded-full"></div>
+                            <div id="score-counter" class="text-sm font-semibold text-slate-600 bg-yellow-200 text-yellow-800 px-3 py-1 rounded-full">Skor: 0</div>
+                        </div>
+                        <h2 id="question-text" class="text-xl sm:text-2xl font-semibold text-slate-800 mb-6 min-h-[60px]"></h2>
+                        <div id="answer-buttons" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Buttons will be inserted by JS -->
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8 flex justify-end">
+                    <button id="next-btn" class="w-full sm:w-auto bg-slate-800 text-white font-bold py-3 px-8 rounded-lg hover:bg-slate-900 transition-colors duration-300 hidden">
+                        Soalan Seterusnya
+                    </button>
+                </div>
+            </div>
+
+            <!-- Result Screen -->
+            <div id="result-screen" class="hidden text-center">
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">Kuiz Selesai!</h2>
+                <p class="text-slate-600 mb-6">Tahniah kerana berjaya melengkapkan kuiz ini.</p>
+                <div class="bg-blue-50 border-2 border-blue-200 rounded-lg p-6 mb-6">
+                    <p class="text-lg text-blue-800">Skor Akhir Anda:</p>
+                    <p id="final-score" class="text-5xl font-bold text-blue-600 my-2"></p>
+                    <p id="score-message" class="text-blue-700 font-semibold"></p>
+                </div>
+
+                <!-- Gemini API Feature: AI Feedback -->
+                <div id="ai-feedback-section" class="mt-6 text-left">
+                    <button id="ai-feedback-btn" class="w-full bg-purple-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-purple-700 transition-colors duration-300">
+                        ? Dapatkan Ulasan Prestasi
+                    </button>
+                    <div id="ai-feedback-container" class="mt-4 p-4 bg-purple-50 border border-purple-200 rounded-lg hidden animate-fade-in">
+                        <p class="font-bold text-purple-800 mb-2">Ulasan daripada Guru AI:</p>
+                        <p id="ai-feedback-text" class="text-slate-700 whitespace-pre-wrap"></p>
+                    </div>
+                    <p id="ai-loading-status" class="text-sm text-slate-500 mt-2 h-5 text-center"></p>
+                </div>
+
+                <!-- Simpan Skor -->
+                <div id="save-score-section" class="mt-6">
+                    <button id="save-score-btn" class="w-full bg-green-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-green-700 transition-colors duration-300">
+                        Simpan Skor ke Google Sheets
+                    </button>
+                    <p id="save-status" class="text-sm text-slate-500 mt-2 h-5"></p>
+                </div>
+
+                <button id="restart-btn" class="w-full mt-4 bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors duration-300">
+                    Mula Semula
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // PENTING: Gantikan URL di bawah dengan URL Web App Google Apps Script anda sendiri.
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxhfgyW53SGE7RKvaS2DPsSBUu2L2FHeDPTehIwoMp_c_7mgJ_gXYWFCuqDj_45SqhIVw/exec';
+
+        const quizData = [
+            // Soalan-soalan tidak berubah, jadi saya ringkaskan di sini.
+            // ... (Kesemua 20 soalan seperti sebelum ini) ...
+             // Soalan Mudah
+            {
+                question: "Antara berikut, yang manakah benda <strong>bukan hidup</strong>?",
+                answers: [
+                    { text: "Pokok bunga", correct: false },
+                    { text: "Kerusi", correct: true },
+                    { text: "Kucing", correct: false }
+                ]
+            },
+            {
+                question: "Manakah antara berikut adalah keperluan asas manusia untuk hidup?",
+                answers: [
+                    { text: "Makanan, air, dan udara", correct: true },
+                    { text: "Mainan, televisyen, dan buku", correct: false },
+                    { text: "Kereta, rumah, dan telefon", correct: false }
+                ]
+            },
+            {
+                question: "Apakah bahagian tubuh yang kita gunakan untuk <strong>melihat</strong>?",
+                answers: [
+                    { text: "Telinga", correct: false },
+                    { text: "Hidung", correct: false },
+                    { text: "Mata", correct: true }
+                ]
+            },
+            {
+                question: "Haiwan yang manakah tinggal di dalam air?",
+                answers: [
+                    { text: "Ayam", correct: false },
+                    { text: "Ikan", correct: true },
+                    { text: "Burung", correct: false }
+                ]
+            },
+            {
+                question: "Tumbuhan memerlukan cahaya ___________ untuk membuat makanan.",
+                answers: [
+                    { text: "Bulan", correct: false },
+                    { text: "Lampu", correct: false },
+                    { text: "Matahari", correct: true }
+                ]
+            },
+            {
+                question: "Berikut adalah peraturan di dalam bilik Sains, <strong>kecuali</strong>...",
+                answers: [
+                    { text: "Dilarang makan dan minum", correct: false },
+                    { text: "Masuk dengan kebenaran guru", correct: false },
+                    { text: "Boleh berlari-lari", correct: true }
+                ]
+            },
+            {
+                question: "Bunyi yang kuat boleh didengari menggunakan deria...",
+                answers: [
+                    { text: "Penglihatan", correct: false },
+                    { text: "Pendengaran", correct: true },
+                    { text: "Bau", correct: false }
+                ]
+            },
+            // Soalan Sederhana
+            {
+                question: "Apakah yang akan berlaku jika tumbuhan tidak mendapat air?",
+                answers: [
+                    { text: "Tumbuh lebih cepat", correct: false },
+                    { text: "Layu dan mati", correct: true },
+                    { text: "Mengeluarkan lebih banyak bunga", correct: false }
+                ]
+            },
+            {
+                question: "Susun urutan tumbesaran manusia yang betul.",
+                answers: [
+                    { text: "Bayi -> Kanak-kanak -> Dewasa", correct: true },
+                    { text: "Dewasa -> Bayi -> Kanak-kanak", correct: false },
+                    { text: "Kanak-kanak -> Dewasa -> Bayi", correct: false }
+                ]
+            },
+            {
+                question: "Mengapakah kita perlu makan makanan yang berkhasiat?",
+                answers: [
+                    { text: "Supaya boleh bermain sepanjang hari", correct: false },
+                    { text: "Untuk membesar dengan sihat dan cergas", correct: true },
+                    { text: "Kerana makanan manis lebih sedap", correct: false }
+                ]
+            },
+            {
+                question: "Bahagian tumbuhan yang manakah berfungsi menyerap air dan nutrien dari tanah?",
+                answers: [
+                    { text: "Daun", correct: false },
+                    { text: "Bunga", correct: false },
+                    { text: "Akar", correct: true }
+                ]
+            },
+            {
+                question: "Haiwan seperti lembu dan kambing makan ________ sahaja.",
+                answers: [
+                    { text: "Tumbuhan", correct: true },
+                    { text: "Daging", correct: false },
+                    { text: "Tumbuhan dan daging", correct: false }
+                ]
+            },
+            {
+                question: "Apakah persamaan antara kucing dan arnab?",
+                answers: [
+                    { text: "Kedua-duanya bertelur", correct: false },
+                    { text: "Kedua-duanya mempunyai bulu yang halus", correct: true },
+                    { text: "Kedua-duanya boleh terbang", correct: false }
+                ]
+            },
+            {
+                question: "Pilih objek yang boleh ditarik oleh magnet.",
+                answers: [
+                    { text: "Klip kertas", correct: true },
+                    { text: "Pemadam", correct: false },
+                    { text: "Pensel kayu", correct: false }
+                ]
+            },
+            // Soalan Sukar
+            {
+                question: "Seekor anak ayam menetas daripada telur. Apakah ciri benda hidup yang ditunjukkan?",
+                answers: [
+                    { text: "Bergerak", correct: false },
+                    { text: "Membiak", correct: true },
+                    { text: "Bernafas", correct: false }
+                ]
+            },
+            {
+                question: "Ali memegang seketul ais dan mendapati tangannya basah dan sejuk. Apakah deria yang Ali gunakan untuk membuat pemerhatian ini?",
+                answers: [
+                    { text: "Deria lihat dan deria bau", correct: false },
+                    { text: "Deria sentuh dan deria lihat", correct: true },
+                    { text: "Deria rasa dan deria dengar", correct: false }
+                ]
+            },
+            {
+                question: "Pokok semalu akan menguncupkan daunnya apabila disentuh. Apakah yang ditunjukkan oleh pokok semalu itu?",
+                answers: [
+                    { text: "Tumbuhan membiak", correct: false },
+                    { text: "Tumbuhan bergerak balas terhadap rangsangan", correct: true },
+                    { text: "Tumbuhan memerlukan udara untuk bernafas", correct: false }
+                ]
+            },
+            {
+                question: "Gigi susu akan digantikan dengan gigi kekal apabila seseorang itu...",
+                answers: [
+                    { text: "Masih bayi", correct: false },
+                    { text: "Mencapai umur kanak-kanak", correct: true },
+                    { text: "Sudah dewasa", correct: false }
+                ]
+            },
+            {
+                question: "Antara berikut, kumpulan haiwan yang manakah dikelaskan mengikut cara pembiakan yang betul?",
+                answers: [
+                    { text: "Ayam, itik, penyu (Melahirkan anak)", correct: false },
+                    { text: "Kucing, lembu, ikan paus (Bertelur)", correct: false },
+                    { text: "Ular, buaya, katak (Bertelur)", correct: true }
+                ]
+            },
+            {
+                question: "Siti meletakkan sepohon pokok ke dalam sebuah kotak yang hanya mempunyai satu lubang kecil. Selepas seminggu, dia mendapati pucuk pokok itu tumbuh menghala ke arah lubang tersebut. Mengapa?",
+                answers: [
+                    { text: "Tumbuhan bergerak balas terhadap air", correct: false },
+                    { text: "Tumbuhan bergerak balas terhadap cahaya matahari", correct: true },
+                    { text: "Tumbuhan bergerak balas terhadap sentuhan", correct: false }
+                ]
+            }
+        ];
+
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        const startNameInput = document.getElementById('start-name-input');
+        const startClassInput = document.getElementById('start-class-input');
+        const startError = document.getElementById('start-error');
+        
+        const displayName = document.getElementById('display-name');
+        const displayClass = document.getElementById('display-class');
+
+        const questionCounter = document.getElementById('question-counter');
+        const scoreCounter = document.getElementById('score-counter');
+        const questionText = document.getElementById('question-text');
+        const answerButtons = document.getElementById('answer-buttons');
+        
+        const finalScore = document.getElementById('final-score');
+        const scoreMessage = document.getElementById('score-message');
+        
+        const saveScoreBtn = document.getElementById('save-score-btn');
+        const saveStatus = document.getElementById('save-status');
+
+        // Gemini API Elements
+        const aiFeedbackBtn = document.getElementById('ai-feedback-btn');
+        const aiFeedbackContainer = document.getElementById('ai-feedback-container');
+        const aiFeedbackText = document.getElementById('ai-feedback-text');
+        const aiLoadingStatus = document.getElementById('ai-loading-status');
+
+        let shuffledQuestions, currentQuestionIndex;
+        let score = 0;
+        let studentName = '';
+        let studentClass = '';
+
+        startBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            setNextQuestion();
+        });
+        restartBtn.addEventListener('click', () => location.reload()); // Reload page to restart
+        saveScoreBtn.addEventListener('click', saveScore);
+        aiFeedbackBtn.addEventListener('click', getAiFeedback);
+
+        function startQuiz() {
+            studentName = startNameInput.value.trim();
+            studentClass = startClassInput.value.trim();
+
+            if (studentName === '' || studentClass === '') {
+                startError.innerText = 'Sila masukkan nama dan kelas anda.';
+                return;
+            }
+
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            
+            displayName.innerText = `Nama: ${studentName}`;
+            displayClass.innerText = `Kelas: ${studentClass}`;
+            
+            shuffledQuestions = quizData.sort(() => Math.random() - 0.5);
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreCounter.innerText = `Skor: ${score}`;
+            setNextQuestion();
+        }
+
+        function setNextQuestion() {
+            resetState();
+            if (currentQuestionIndex < shuffledQuestions.length) {
+                showQuestion(shuffledQuestions[currentQuestionIndex]);
+            } else {
+                showResult();
+            }
+        }
+
+        function showQuestion(questionData) {
+            questionCounter.innerText = `Soalan ${currentQuestionIndex + 1} / ${shuffledQuestions.length}`;
+            questionText.innerHTML = questionData.question;
+            
+            const shuffledAnswers = questionData.answers.sort(() => Math.random() - 0.5);
+
+            shuffledAnswers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('answer-btn', 'w-full', 'text-left', 'p-4', 'rounded-lg', 'border-2', 'border-slate-300', 'bg-slate-50', 'hover:bg-slate-200', 'hover:border-slate-400');
+                if (answer.correct) {
+                    button.dataset.correct = answer.correct;
+                }
+                button.addEventListener('click', selectAnswer);
+                answerButtons.appendChild(button);
+            });
+        }
+
+        function resetState() {
+            nextBtn.classList.add('hidden');
+            while (answerButtons.firstChild) {
+                answerButtons.removeChild(answerButtons.firstChild);
+            }
+        }
+
+        function selectAnswer(e) {
+            const selectedBtn = e.target;
+            const isCorrect = selectedBtn.dataset.correct === 'true';
+
+            if (isCorrect) {
+                score++;
+                scoreCounter.innerText = `Skor: ${score}`;
+            }
+
+            Array.from(answerButtons.children).forEach(button => {
+                setStatusClass(button, button.dataset.correct === 'true');
+                button.disabled = true;
+            });
+
+            if (shuffledQuestions.length > currentQuestionIndex + 1) {
+                nextBtn.classList.remove('hidden');
+            } else {
+                setTimeout(showResult, 1500);
+            }
+        }
+
+        function setStatusClass(element, correct) {
+            clearStatusClass(element);
+            if (correct) {
+                element.classList.add('correct');
+            } else {
+                element.classList.add('incorrect');
+            }
+        }
+
+        function clearStatusClass(element) {
+            element.classList.remove('correct');
+            element.classList.remove('incorrect');
+        }
+
+        function showResult() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            const totalQuestions = shuffledQuestions.length;
+            const percentage = Math.round((score / totalQuestions) * 100);
+            
+            finalScore.innerText = `${score} / ${totalQuestions}`;
+
+            let message = '';
+            if (percentage === 100) {
+                message = 'Cemerlang! Pengetahuan anda sangat hebat!';
+            } else if (percentage >= 80) {
+                message = 'Bagus! Anda menguasai kebanyakan topik.';
+            } else if (percentage >= 50) {
+                message = 'Baik! Teruskan usaha untuk lebih cemerlang.';
+            } else {
+                message = 'Jangan putus asa! Cuba lagi untuk tingkatkan kefahaman.';
+            }
+            scoreMessage.innerText = message;
+        }
+
+        function saveScore() {
+            if (WEB_APP_URL === 'PASTE_YOUR_WEB_APP_URL_HERE' || !WEB_APP_URL) {
+                saveStatus.innerText = 'Ralat: URL Web App belum ditetapkan dalam kod.';
+                saveStatus.style.color = 'red';
+                return;
+            }
+
+            saveScoreBtn.disabled = true;
+            saveStatus.innerText = 'Menyimpan...';
+            saveStatus.style.color = 'gray';
+
+            const data = {
+                name: studentName,
+                className: studentClass,
+                score: score,
+                total: shuffledQuestions.length
+            };
+
+            fetch(WEB_APP_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                cache: 'no-cache',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                 body: JSON.stringify(data)
+            })
+            .then(() => {
+                saveStatus.innerText = 'Skor berjaya disimpan!';
+                saveStatus.style.color = 'green';
+                saveScoreBtn.style.display = 'none';
+            })
+            .catch(error => {
+                saveStatus.innerText = 'Gagal menyimpan. Sila cuba lagi.';
+                saveStatus.style.color = 'red';
+                saveScoreBtn.disabled = false;
+                console.error('Error:', error);
+            });
+        }
+
+        async function getAiFeedback() {
+            aiFeedbackBtn.disabled = true;
+            aiLoadingStatus.innerText = 'Menjana ulasan... ??';
+            aiFeedbackContainer.classList.add('hidden');
+
+            const systemPrompt = "Anda seorang guru Sains yang peramah dan positif di Malaysia. Berikan satu ulasan ringkas (2-3 ayat) dan kata-kata semangat kepada seorang murid Tahun 1 berdasarkan prestasi kuiz mereka. Gunakan bahasa yang mudah difahami dan panggil murid dengan nama mereka.";
+            const userQuery = `Nama murid: ${studentName}. Markah kuiz Sains: ${score} daripada ${shuffledQuestions.length}.`;
+
+            const apiKey = ""; // API Key is handled by the environment
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            try {
+                let response;
+                let retries = 3;
+                let delay = 1000;
+                while (retries > 0) {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) break;
+
+                    retries--;
+                    if (retries === 0) throw new Error(`Request failed with status ${response.status}`);
+                    
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const text = candidate.content.parts[0].text;
+                    aiFeedbackText.innerText = text;
+                    aiFeedbackContainer.classList.remove('hidden');
+                    aiLoadingStatus.innerText = '';
+                    aiFeedbackBtn.style.display = 'none';
+                } else {
+                    throw new Error("Respons API tidak mengandungi teks yang dijangka.");
+                }
+            } catch (error) {
+                console.error('Error calling Gemini API:', error);
+                aiLoadingStatus.innerText = 'Maaf, tidak dapat menjana ulasan. Sila cuba lagi.';
+                aiFeedbackBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
+
